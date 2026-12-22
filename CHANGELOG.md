@@ -12,8 +12,8 @@ First release.
 ### Added
 - MKV files of a folder (and the folders inside it) or picked one by one, with track counts and the space trimming saves; search with Clear; Tick all and Untick all.
 - Remove from list (button, Delete key or right-click; several at once, or all ticked): takes the entry off the list only, never the file. Remembered in settings so they stay off after a rescan or restart; Settings lists them with Put back and Put all back.
-- Each file's tracks: type, language, codec and channels, name, size, and Default, Forced, Commentary and Original tags; "remove" on unticked tracks.
-- Quick keep chips for every file: English only (or the languages chosen in Settings), + Original language, Drop commentary. Hand picks per file, with Use quick keep to undo them.
+- Each file's tracks: type, language, codec and channels, name, size, and Default, Forced, Commentary and Original tags; "remove" on unticked tracks. Sizes past 2 GB are worked out without overflow.
+- Quick keep chips for every file: English only (or the languages chosen in Settings), + Original language, Drop commentary (marked as commentary, or named so, misspellings included). Hand picks per file, with Use quick keep to undo them.
 - Video always kept; at least one audio track always kept (with a warning); choose the default audio and subtitle track.
 - "Keep X of Y tracks. New size ... (was ...)" for the chosen file; sizes as 64-bit numbers, so files over 2 GB and 4 GB add up right.
 - Trim this file and Trim all ticked with mkvmerge (no re-encoding), a progress bar and Cancel; files with nothing to remove are skipped; free-space check.

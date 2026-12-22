@@ -72,6 +72,20 @@ Test-Check '8.5 GB file: removes French audio and German subs' ($plan.Removed.Co
 Test-Check '8.5 GB file: saves 0.451 GB' ([Math]::Abs($plan.Saved - 0.451 * 1GB) -lt 1) "$($plan.Saved)"
 Test-Check '8.5 GB file: new size 8.05 GB' ((Format-Size $plan.NewSize) -eq '8.05 GB') (Format-Size $plan.NewSize)
 Test-Check 'Sizes are doubles (no overflow past 4 GB)' ($plan.NewSize -is [double] -and $plan.NewSize -gt [int]::MaxValue * 3.5) "$($plan.NewSize.GetType().Name)"
+# A 2.2 GB file whose video size is worked out (no sizes in the file): the sum must not be squeezed into a 32-bit number.
+$odd = New-Object MkvTrim.MkvFile; $odd.Size = 2271869762 + 2 * 192000 / 8 * 60
+$json = '{"container":{"recognized":true,"type":"Matroska","properties":{"duration":60000000000}},"tracks":[' +
+    '{"id":0,"type":"video","codec":"AVC/H.264/MPEG-4p10","properties":{"language":"und","codec_id":"V_MPEG4/ISO/AVC"}},' +
+    '{"id":1,"type":"audio","codec":"AAC","properties":{"language":"eng","codec_id":"A_AAC","audio_channels":2,"track_name":"main track AAC 2.0","default_track":true}},' +
+    '{"id":2,"type":"audio","codec":"AAC","properties":{"language":"eng","codec_id":"A_AAC","audio_channels":2,"track_name":"commenatary AAC 2.0"}}]}'
+$err = ''; try { $ok = ConvertFrom-MkvJson $odd $json } catch { $err = $_.Exception.Message }
+Test-Check 'Video size worked out past 2 GB with no error' (-not $err -and $ok -and $odd.Tracks[0].Bytes -gt [int]::MaxValue) "$err $($odd.Tracks[0].Bytes)"
+Test-Check 'Misspelt "commenatary" track is a commentary' ($odd.Tracks[2].Commentary -and -not $odd.Tracks[1].Commentary) ''
+$odd.Ready = $true; Set-QuickKeep $odd
+Test-Check 'Drop commentary removes it' (-not $odd.Tracks[2].Keep -and $odd.Tracks[1].Keep -and (Get-TrimPlan $odd).Needed) ''
+$bad = ''
+foreach ($n in 'commentary', 'Director''s Commentary', 'commenatary AAC 2.0', 'AAC 2.0  comentary 1', 'Kommentar', 'alt. commentary') { if ($n -notmatch $script:CommentaryNames) { $bad = $n } }
+Test-Check 'Misspelt commentary names count as commentary' (-not $bad -and 'Main track' -notmatch $script:CommentaryNames -and 'Community' -notmatch $script:CommentaryNames -and 'Commander' -notmatch $script:CommentaryNames) "$bad"
 Test-Check 'Format-Size of 5 GB' ((Format-Size 5368709120) -eq '5.00 GB') (Format-Size 5368709120)
 Test-Check 'Format-Size of 25 TB-ish' ((Format-Size (25.5 * 1TB)) -eq '25.50 TB') ''
 Test-Check 'Format-Duration 1:52:10' ((Format-Duration 6730) -eq '1:52:10') (Format-Duration 6730)

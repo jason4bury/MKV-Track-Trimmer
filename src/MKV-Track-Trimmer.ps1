@@ -644,6 +644,9 @@ function Get-CodecText($Track, [string]$Codec, $Props) {
     return $c
 }
 
+# Track names that mean a commentary, misspellings included (commenatary, comentary, Kommentar).
+$script:CommentaryNames = 'comment|com+e?n+a?t[ae]?r|kommentar'
+
 function ConvertFrom-MkvJson {
     <# Fills a MkvTrim.MkvFile from mkvmerge -J. Returns $false (with .Error set) when the file can't be read. #>
     param([MkvTrim.MkvFile]$File, [string]$Json)
@@ -670,7 +673,7 @@ function ConvertFrom-MkvJson {
         $tr.WasDefault = [bool]$p.default_track
         $tr.Forced = [bool]$p.forced_track
         $tr.Original = [bool]$p.flag_original
-        $tr.Commentary = [bool]$p.flag_commentary -or ($tr.Name -match 'comment|kommentar')
+        $tr.Commentary = [bool]$p.flag_commentary -or ($tr.Name -match $script:CommentaryNames)
         $tr.CodecText = Get-CodecText $tr ([string]$t.codec) $p
         if ($p.tag_number_of_bytes) { $tr.Bytes = [double]$p.tag_number_of_bytes; $tr.BytesKnown = $true }
         elseif ($p.tag_bps -and $File.Seconds) { $tr.Bytes = [double]$p.tag_bps / 8 * $File.Seconds; $tr.BytesKnown = $true }
@@ -685,7 +688,7 @@ function ConvertFrom-MkvJson {
     # Video (and anything the file didn't size) gets what's left of the file.
     $others = 0.0; foreach ($tr in $list) { if ($tr.Kind -ne 'video' -or $tr.BytesKnown) { $others += $tr.Bytes } }
     $videos = @($list | Where-Object { $_.Kind -eq 'video' -and -not $_.BytesKnown })
-    if ($videos.Count) { foreach ($v in $videos) { $v.Bytes = [Math]::Max(0, ($File.Size - $others) / $videos.Count) } }
+    if ($videos.Count) { foreach ($v in $videos) { $v.Bytes = [Math]::Max(0.0, ([double]$File.Size - $others) / $videos.Count) } }
     foreach ($tr in $list) { $tr.SizeText = $(if ($tr.Bytes -gt 0) { $(if ($tr.BytesKnown) { '' } else { 'about ' }) + (Format-Size $tr.Bytes) } else { '' }) }
     # One default per kind to begin with: the first track the file marks as default.
     foreach ($kind in 'audio', 'subtitles') {
@@ -1301,7 +1304,7 @@ QUICK KEEP
 The chips above the lists pick the tracks to keep in every file, so you don't have to tick them one by one:
   English only: keeps audio and subtitles in English (or the languages chosen in Settings, and then the chip is named after them). Tracks with no language set are kept, to be safe.
   + Original language: also keeps the film's own audio language (the track marked "original", or the first audio track), so a Japanese film keeps its Japanese sound as well as English.
-  Drop commentary: takes out commentary tracks (named "commentary", or marked as one).
+  Drop commentary: takes out commentary tracks (marked as one, or named "commentary", common misspellings such as "comentary" and "commenatary" included).
 With every chip off, everything is kept. Changing a chip changes every file except those whose ticks you changed by hand (they say "your picks"; Use quick keep puts them back on the chips).
 
 THE TRACKS
