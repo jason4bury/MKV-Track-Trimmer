@@ -492,6 +492,7 @@ function Get-AppSetting {
         RuleOriginal   = $false      # Quick keep: + Original language
         RuleCommentary = $true       # Quick keep: Drop commentary
         SaveAsNew      = $false      # keep the original and save "<name> (trimmed).mkv"
+        Removed        = @()         # files taken off the list (full paths); they stay off it until put back
         Window         = ''          # where the window was last: left,top,width,height,maximised
     }
     if (Test-Path -LiteralPath $script:SettingsPath) {
@@ -501,6 +502,7 @@ function Get-AppSetting {
                 if (-not $s.Contains($p.Name)) { continue }
                 switch ($p.Name) {
                     'KeepLanguages' { $s.KeepLanguages = @($p.Value | Where-Object { $_ } | ForEach-Object { ([string]$_).ToLower() }) }
+                    'Removed' { $s.Removed = @($p.Value | Where-Object { $_ } | ForEach-Object { [string]$_ }) }
                     { $_ -in 'Recurse', 'RuleLanguage', 'RuleOriginal', 'RuleCommentary', 'SaveAsNew' } { $s[$p.Name] = [bool]$p.Value }
                     default { $s[$p.Name] = [string]$p.Value }
                 }
@@ -905,6 +907,26 @@ function Complete-TrimFile {
     return [pscustomobject]@{ Ok = $true; Text = "Trimmed: $saved saved. The original is in the Recycle Bin."; Path = $f.Path }
 }
 
+function Test-RemovedFile([string]$Path) {
+    <# Was this file taken off the list (Remove from list)? #>
+    foreach ($r in @($script:Settings.Removed)) { if ([string]$r -ieq $Path) { return $true } }
+    return $false
+}
+
+function Add-RemovedFile([string[]]$Paths) {
+    <# Remembers files taken off the list, so they stay off it after the folder is read again or a restart. #>
+    $keep = @(@($script:Settings.Removed) | Where-Object { $_ })
+    foreach ($p in $Paths) { if ($p -and -not ($keep | Where-Object { $_ -ieq $p })) { $keep += $p } }
+    $script:Settings.Removed = @($keep)
+    Save-AppSetting
+}
+
+function Restore-RemovedFile([string[]]$Paths) {
+    <# Put back: takes files off the Removed list (the caller lists them again). #>
+    $script:Settings.Removed = @(@($script:Settings.Removed) | Where-Object { $x = [string]$_; -not ($Paths | Where-Object { $_ -ieq $x }) })
+    Save-AppSetting
+}
+
 if ($env:MTT_NO_SHOW) { $script:Settings = Get-AppSetting; $script:Palette = @{ Accent = '#55721C'; Soft = '#4F5648'; Bad = '#B3261E'; Good = '#2F7A2F' }; return }   # tests of the engine only
 
 # ---------------------------------------------------------------------------
@@ -1133,6 +1155,25 @@ $script:Styles = @'
           </Trigger>
         </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
     </Style>
+    <Style TargetType="ContextMenu">
+      <Setter Property="Background" Value="{Card}"/><Setter Property="Foreground" Value="{Ink}"/><Setter Property="BorderBrush" Value="{Line}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ContextMenu">
+        <Border Background="{Card}" BorderBrush="{Line}" BorderThickness="1" CornerRadius="6" Padding="4"><StackPanel IsItemsHost="True"/></Border>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="MenuItem">
+      <Setter Property="Foreground" Value="{Ink}"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="MenuItem">
+        <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="12,6"><ContentPresenter ContentSource="Header"/></Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Bd" Property="Background" Value="{Hover}"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bd" Property="Opacity" Value="0.45"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="Separator">
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Separator"><Border Height="1" Background="{Line}" Margin="6,4"/></ControlTemplate></Setter.Value></Setter>
+    </Style>
     <Style x:Key="Card" TargetType="Border">
       <Setter Property="Background" Value="{Card}"/><Setter Property="BorderBrush" Value="{Line}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="8"/>
     </Style>
@@ -1277,17 +1318,18 @@ Settings has "Save as a new file instead": then the original always stays and th
 Files with nothing to remove are skipped. It checks there's room on the drive for the new file first.
 Chapters, attachments (such as subtitle fonts) and tags are kept.
 
-SEARCH AND TICKS
+SEARCH, TICKS AND REMOVE
 Type in the search box to show only files whose name or folder has those words; Clear (or Esc) empties it. Tick all and Untick all work on the files shown.
+Remove from list (above the files), the Delete key or right-click, Remove from list takes the chosen files off the list; hold Ctrl or Shift to choose several. Right-click, Remove all ticked from list does the same for every ticked file. The files themselves are never touched. They stay off the list, even when the folder is read again or the app restarts, until you put them back in Settings (Removed from the list: Put back or Put all back), or pick them with Add files... again. A file being trimmed (or waiting its turn) stays on the list until it's done. Right-click, Open its folder shows the file in File Explorer.
 
 SETTINGS
-mkvmerge (found, or pick it, or Install), the languages English only keeps, look in folders inside the folder, Save as a new file instead, the look (Light, Dark or the same as Windows, used from the next start) and the log. Settings stays open after Save; Close shuts it.
+mkvmerge (found, or pick it, or Install), the languages English only keeps, look in folders inside the folder, Save as a new file instead, the files removed from the list (Put back, Put all back), the look (Light, Dark or the same as Windows, used from the next start) and the log. Settings stays open after Save; Close shuts it.
 
 WHERE THINGS ARE KEPT
 Settings and the log (every trim, with what was kept and removed) are in %APPDATA%\MKV Track Trimmer. About shows the full path. Nothing is sent anywhere.
 
 KEYBOARD
-F1: this Help. Ctrl+F: the search box. Esc in a box: clear it. Enter in the folder box: open that folder.
+F1: this Help. Ctrl+F: the search box. Esc in a box: clear it. Enter in the folder box: open that folder. Delete in the list of files: take the chosen files off the list.
 '@
 
 function Show-Help {
@@ -1381,6 +1423,19 @@ STYLES
         <CheckBox x:Name="ChkRecurse" Content="Look in the folders inside the folder too"/>
         <CheckBox x:Name="ChkSaveAsNew" Content="Save as a new file instead: keep the original and save &quot;name (trimmed).mkv&quot;" Margin="0,10,0,0"/>
 
+        <TextBlock x:Name="TxtRemovedHead" Text="Removed from the list" Style="{StaticResource Section}"/>
+        <TextBlock TextWrapping="Wrap" Foreground="{Soft}" FontSize="12.5" Margin="0,0,0,6" Text="Files you took off the list stay off it, even when the folder is read again. The files themselves were never touched. Put back lists them again."/>
+        <Border Style="{StaticResource Card}" Background="{Field}" Padding="4" Height="130">
+          <Grid>
+            <ListBox x:Name="LstRemoved" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionMode="Extended"/>
+            <TextBlock x:Name="TxtNoRemoved" Text="None" Foreground="{Soft}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Grid>
+        </Border>
+        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+          <Button x:Name="BtnPutBack" Content="Put back" Style="{StaticResource Small}" IsEnabled="False"/>
+          <Button x:Name="BtnPutAllBack" Content="Put all back" Style="{StaticResource Small}"/>
+        </StackPanel>
+
         <TextBlock Text="Look" Style="{StaticResource Section}"/>
         <StackPanel Orientation="Horizontal">
           <RadioButton x:Name="RbSystem" Content="Same as Windows" GroupName="Look" Margin="0,0,24,0"/>
@@ -1403,7 +1458,24 @@ STYLES
     $w.Title = "Settings - $script:AppName"
     $f = @{}
     foreach ($n in 'TxtFound', 'TxtExe', 'TxtExeHint', 'BtnBrowseExe', 'BtnClearExe', 'BtnInstall', 'BtnFindAgain', 'PanelLangs', 'ChkRecurse', 'ChkSaveAsNew',
-                   'RbSystem', 'RbLight', 'RbDark', 'BtnLog', 'TxtLog', 'BtnSave', 'BtnClose', 'TxtSaved') { $f[$n] = $w.FindName($n) }
+                   'RbSystem', 'RbLight', 'RbDark', 'BtnLog', 'TxtLog', 'BtnSave', 'BtnClose', 'TxtSaved',
+                   'TxtRemovedHead', 'LstRemoved', 'TxtNoRemoved', 'BtnPutBack', 'BtnPutAllBack') { $f[$n] = $w.FindName($n) }
+    $fillRemoved = {
+        $f.LstRemoved.Items.Clear()
+        foreach ($r in @($script:Settings.Removed)) {
+            $tb = New-Object Windows.Controls.TextBlock
+            $tb.Text = [IO.Path]::GetFileName($r) + "   ($([IO.Path]::GetDirectoryName($r)))"; $tb.ToolTip = $r; $tb.Tag = $r; $tb.TextTrimming = 'CharacterEllipsis'
+            [void]$f.LstRemoved.Items.Add($tb)
+        }
+        $count = $f.LstRemoved.Items.Count
+        $f.TxtRemovedHead.Text = "Removed from the list ($count)"
+        $f.TxtNoRemoved.Visibility = $(if ($count) { 'Collapsed' } else { 'Visible' })
+        $f.BtnPutAllBack.IsEnabled = $count -gt 0; $f.BtnPutBack.IsEnabled = $false
+    }
+    & $fillRemoved
+    $f.LstRemoved.Add_SelectionChanged({ $f.BtnPutBack.IsEnabled = $f.LstRemoved.SelectedItems.Count -gt 0 })
+    $f.BtnPutBack.Add_Click({ Invoke-Safely { Restore-ListedFile ([string[]]@($f.LstRemoved.SelectedItems | ForEach-Object { [string]$_.Tag })) }; & $fillRemoved })
+    $f.BtnPutAllBack.Add_Click({ Invoke-Safely { Restore-ListedFile ([string[]]@($script:Settings.Removed)) }; & $fillRemoved })
     $script:SettingsForm = $f
     $f.TxtExe.Text = [string]$script:Settings.Mkvmerge
     $f.TxtExeHint.Visibility = $(if ($f.TxtExe.Text) { 'Collapsed' } else { 'Visible' })
@@ -1578,19 +1650,30 @@ STYLES
         <Border Style="{StaticResource Card}" ClipToBounds="True">
           <DockPanel>
             <Border DockPanel.Dock="Top" BorderBrush="{Line}" BorderThickness="0,0,0,1" Padding="14,10">
-              <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                  <Button x:Name="BtnTickAll" Content="Tick all" Style="{StaticResource Small}"/>
-                  <Button x:Name="BtnTickNone" Content="Untick all" Style="{StaticResource Small}" Margin="0"/>
-                </StackPanel>
-                <StackPanel VerticalAlignment="Center">
-                  <TextBlock Text="MKV files" FontWeight="SemiBold"/>
-                  <TextBlock x:Name="TxtCounts" Foreground="{Soft}" FontSize="12.5" TextTrimming="CharacterEllipsis"/>
-                </StackPanel>
-              </DockPanel>
+              <StackPanel>
+                <TextBlock Text="MKV files" FontWeight="SemiBold"/>
+                <TextBlock x:Name="TxtCounts" Foreground="{Soft}" FontSize="12.5" TextTrimming="CharacterEllipsis"/>
+                <DockPanel Margin="0,8,0,0">
+                  <Button x:Name="BtnRemoveFile" DockPanel.Dock="Right" Style="{StaticResource Small}" Margin="0" IsEnabled="False" ToolTip="Take the chosen files off the list (Delete). The files themselves aren't touched; Settings can put them back.">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE711;" Style="{StaticResource IconText}" Margin="0,1,6,0"/><TextBlock Text="Remove from list"/></StackPanel>
+                  </Button>
+                  <StackPanel Orientation="Horizontal">
+                    <Button x:Name="BtnTickAll" Content="Tick all" Style="{StaticResource Small}"/>
+                    <Button x:Name="BtnTickNone" Content="Untick all" Style="{StaticResource Small}"/>
+                  </StackPanel>
+                </DockPanel>
+              </StackPanel>
             </Border>
             <Grid>
-              <ListBox x:Name="LstFiles" ScrollViewer.HorizontalScrollBarVisibility="Disabled" Margin="6" VirtualizingPanel.IsVirtualizing="True">
+              <ListBox x:Name="LstFiles" ScrollViewer.HorizontalScrollBarVisibility="Disabled" Margin="6" VirtualizingPanel.IsVirtualizing="True" SelectionMode="Extended">
+                <ListBox.ContextMenu>
+                  <ContextMenu x:Name="MnuFile">
+                    <MenuItem x:Name="MnuRemoveFile" Header="Remove from list (the file isn't touched)"/>
+                    <MenuItem x:Name="MnuRemoveTicked" Header="Remove all ticked from list"/>
+                    <Separator/>
+                    <MenuItem x:Name="MnuOpenFolder" Header="Open its folder"/>
+                  </ContextMenu>
+                </ListBox.ContextMenu>
                 <ListBox.ItemTemplate><DataTemplate>
                   <DockPanel>
                     <CheckBox DockPanel.Dock="Left" IsChecked="{Binding Ticked, Mode=TwoWay}" IsEnabled="{Binding Ready}" VerticalAlignment="Center" Margin="0,0,12,0" ToolTip="Tick to include it in Trim all ticked"/>
@@ -1737,6 +1820,7 @@ function Update-Buttons {
     $busy = Test-Busy
     $f = Get-SelectedFile
     $script:UI.BtnTrimOne.IsEnabled = (-not $busy) -and $script:Exe -and $f -and $f.Ready -and (Get-TrimPlan $f).Needed
+    $script:UI.BtnRemoveFile.IsEnabled = [bool](@(Get-SelectedFiles) | Where-Object { -not (Test-InTrim $_) })
     $script:UI.BtnTrimAll.IsEnabled = (-not $busy) -and $script:Exe -and [bool](@($script:Files) | Where-Object { $_.Ready -and $_.Ticked })
     foreach ($b in 'BtnFolder', 'BtnAddFiles', 'BtnClearFolder') { $script:UI[$b].IsEnabled = -not $busy }
     $script:UI.PanelBusy.Visibility = $(if ($busy) { 'Visible' } else { 'Collapsed' })
@@ -1814,7 +1898,7 @@ function Watch-Reader {
     foreach ($r in @($script:Readers)) {
         foreach ($p in $r.TakeFound()) {
             $k = $p.ToLower()
-            if ($script:PathIndex.ContainsKey($k)) { continue }
+            if ($script:PathIndex.ContainsKey($k) -or (Test-RemovedFile $p)) { continue }
             $item = New-MkvFileItem $p
             $script:PathIndex[$k] = $item
             $script:Files.Add($item)
@@ -1862,6 +1946,47 @@ function Update-FilterView {
         foreach ($w in $script:SearchWords) { if (-not $hay.Contains($w)) { return $false } }
         return $true
     }
+}
+
+function Get-SelectedFiles { return @($script:UI.LstFiles.SelectedItems | ForEach-Object { [MkvTrim.MkvFile]$_ }) }
+
+function Test-InTrim([MkvTrim.MkvFile]$File) {
+    <# Is this file being trimmed, or waiting its turn? #>
+    return [bool](($script:Job -and $script:Job.File -eq $File) -or $script:TrimQueue.Contains($File))
+}
+
+function Remove-FileFromList([MkvTrim.MkvFile[]]$List) {
+    <# Takes files off the list (remembered in Settings, so they stay off after a restart). The files on disk are never touched. #>
+    $go = @($List | Where-Object { $_ -and -not (Test-InTrim $_) })
+    $busy = @($List).Count - $go.Count
+    if (-not $go.Count) {
+        if ($busy) { Set-Status "Files being trimmed (or waiting their turn) stay on the list until they're done." 'Warn' }
+        return
+    }
+    $i = $script:UI.LstFiles.SelectedIndex
+    foreach ($f in $go) {
+        [void]$script:Files.Remove($f)
+        $script:PathIndex.Remove($f.Path.ToLower())
+        Write-AppLog "Taken off the list: $($f.Path)"
+    }
+    Add-RemovedFile ([string[]]@($go | ForEach-Object { $_.Path }))
+    $left = $script:UI.LstFiles.Items.Count
+    if ($left) { $script:UI.LstFiles.SelectedIndex = [Math]::Min([Math]::Max(0, $i), $left - 1) }
+    $what = if ($go.Count -eq 1) { "$($go[0].Name) taken off the list." } else { "$($go.Count) files taken off the list." }
+    if ($busy) { $what += " $(Get-Plural $busy 'file' 'files') being trimmed stayed." }
+    Set-Status "$what The files themselves aren't touched; Settings can put them back."
+    Update-Counts; Show-FileTracks
+}
+
+function Restore-ListedFile([string[]]$Paths) {
+    <# Put back (from Settings): off the Removed list, and back in the list if they're in the open folder. #>
+    Restore-RemovedFile $Paths
+    $folder = ([string]$script:Settings.Folder).TrimEnd('\')
+    if (-not $folder -or -not $script:Files) { return }
+    $back = @($Paths | Where-Object {
+            (Test-Path -LiteralPath $_) -and $_.StartsWith($folder + '\', [StringComparison]::OrdinalIgnoreCase) -and
+            ($script:Settings.Recurse -or [IO.Path]::GetDirectoryName($_) -ieq $folder) })
+    if ($back.Count) { Add-MkvFile ([string[]]$back) }
 }
 
 function Get-ShownFile { return @([Windows.Data.CollectionViewSource]::GetDefaultView($script:Files) | ForEach-Object { $_ }) }
@@ -1987,7 +2112,7 @@ try {
     $ui = @{}
     foreach ($n in 'ImgLogo', 'TxtFolder', 'TxtFolderHint', 'BtnClearFolder', 'BtnFolder', 'BtnAddFiles', 'BtnSettings', 'BtnHelp', 'BtnAbout',
                    'TxtSearch', 'TxtSearchHint', 'BtnClearSearch', 'ChipLang', 'ChipOriginal', 'ChipCommentary', 'PanelMissing', 'BtnInstall', 'BtnMissingSettings',
-                   'TxtCounts', 'BtnTickAll', 'BtnTickNone', 'LstFiles', 'TxtNoFiles', 'TxtNoTracks', 'PanelTracks', 'TxtFileName', 'TxtFileLine',
+                   'TxtCounts', 'BtnTickAll', 'BtnTickNone', 'BtnRemoveFile', 'MnuFile', 'MnuRemoveFile', 'MnuRemoveTicked', 'MnuOpenFolder', 'LstFiles', 'TxtNoFiles', 'TxtNoTracks', 'PanelTracks', 'TxtFileName', 'TxtFileLine',
                    'LstTracks', 'TxtPlan', 'BtnQuickKeep', 'PanelBusy', 'BarBusy', 'TxtPercent', 'BtnCancel', 'TxtStatus', 'BtnTrimOne', 'BtnTrimAll', 'TxtTrimAll') {
         $ui[$n] = $window.FindName($n)
         if (-not $ui[$n]) { throw "The window has no $n." }
@@ -2043,6 +2168,7 @@ try {
                 if ($script:Settings.Folder -and (Test-Path -LiteralPath $script:Settings.Folder)) { $dlg.InitialDirectory = $script:Settings.Folder }
                 if ($dlg.ShowDialog($window)) {
                     if (-not $script:Settings.Folder -and -not $script:Files.Count) { $ui.TxtFolder.Text = [IO.Path]::GetDirectoryName($dlg.FileNames[0]) }
+                    Restore-RemovedFile ([string[]]$dlg.FileNames)   # picked by hand: back on the list
                     Add-MkvFile $dlg.FileNames
                 }
             }
@@ -2080,6 +2206,22 @@ try {
     $ui.LstFiles.AddHandler([Windows.Controls.Primitives.ButtonBase]::ClickEvent, [Windows.RoutedEventHandler] { Invoke-Safely { Update-Counts } })
     $ui.BtnTickAll.Add_Click({ foreach ($f in Get-ShownFile) { if ($f.Ready) { $f.Ticked = $true } }; Update-Counts })
     $ui.BtnTickNone.Add_Click({ foreach ($f in Get-ShownFile) { $f.Ticked = $false }; Update-Counts })
+    $ui.BtnRemoveFile.Add_Click({ Invoke-Safely { Remove-FileFromList (Get-SelectedFiles) } })
+    $ui.MnuRemoveFile.Add_Click({ Invoke-Safely { Remove-FileFromList (Get-SelectedFiles) } })
+    $ui.MnuRemoveTicked.Add_Click({ Invoke-Safely { Remove-FileFromList ([MkvTrim.MkvFile[]]@(Get-ShownFile | Where-Object { $_.Ticked })) } })
+    $ui.MnuOpenFolder.Add_Click({ Invoke-Safely { $f = Get-SelectedFile; if ($f -and (Test-Path -LiteralPath $f.Path)) { Start-Process explorer.exe -ArgumentList "/select,`"$($f.Path)`"" } } })
+    $ui.LstFiles.Add_ContextMenuOpening({
+            param($s, $e)
+            $sel = @(Get-SelectedFiles)
+            $ticked = @(Get-ShownFile | Where-Object { $_.Ticked })
+            if (-not $sel.Count -and -not $ticked.Count) { $e.Handled = $true; return }
+            $ui.MnuRemoveFile.Header = if ($sel.Count -gt 1) { "Remove the $($sel.Count) chosen files from list (the files aren't touched)" } else { "Remove from list (the file isn't touched)" }
+            $ui.MnuRemoveFile.IsEnabled = [bool]($sel | Where-Object { -not (Test-InTrim $_) })
+            $ui.MnuRemoveTicked.Header = "Remove all ticked from list ($($ticked.Count))"
+            $ui.MnuRemoveTicked.IsEnabled = $ticked.Count -gt 0
+            $ui.MnuOpenFolder.IsEnabled = $sel.Count -eq 1
+        })
+    $ui.LstFiles.Add_PreviewKeyDown({ param($s, $e) if ($e.Key -eq 'Delete' -and @(Get-SelectedFiles).Count) { $e.Handled = $true; Invoke-Safely { Remove-FileFromList (Get-SelectedFiles) } } })
 
     # The tracks: ticks and the Default buttons.
     $ui.LstTracks.AddHandler([Windows.Controls.Primitives.ButtonBase]::ClickEvent, [Windows.RoutedEventHandler] {

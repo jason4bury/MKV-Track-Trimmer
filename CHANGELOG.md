@@ -11,6 +11,7 @@ First release.
 
 ### Added
 - MKV files of a folder (and the folders inside it) or picked one by one, with track counts and the space trimming saves; search with Clear; Tick all and Untick all.
+- Remove from list (button, Delete key or right-click; several at once, or all ticked): takes the entry off the list only, never the file. Remembered in settings so they stay off after a rescan or restart; Settings lists them with Put back and Put all back.
 - Each file's tracks: type, language, codec and channels, name, size, and Default, Forced, Commentary and Original tags; "remove" on unticked tracks.
 - Quick keep chips for every file: English only (or the languages chosen in Settings), + Original language, Drop commentary. Hand picks per file, with Use quick keep to undo them.
 - Video always kept; at least one audio track always kept (with a warning); choose the default audio and subtitle track.

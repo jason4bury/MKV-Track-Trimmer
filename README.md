@@ -18,6 +18,7 @@ MKV Track Trimmer is a PowerShell/WPF tool for removing the audio and subtitle t
 - **Safe**: video is always kept, and so is at least one audio track. You choose which kept audio (and subtitle) track is the default.
 - **Trim this file or Trim all ticked**, with a progress bar and Cancel. Files with nothing to remove are skipped.
 - **Checked before anything is replaced**: the new file is written beside the original, mkvmerge must read it back with the right tracks and the same length, and only then does the original go to the **Recycle Bin** (never deleted for good). Or keep the original and save "name (trimmed).mkv".
+- **Remove from list**: take files you don't want to trim off the list (button, Delete key or right-click; several at once, or all ticked). Only the list entry goes: the file itself is never touched. They stay off the list after the folder is read again or a restart, until you put them back in Settings.
 - **Handles big files**: sizes are worked out as 64-bit numbers, so 4 GB, 40 GB and bigger films add up correctly. There's a free-space check first.
 - **MKVToolNix found by itself**, or an Install button that runs winget.
 - Light, dark or the same as Windows, a slim scroll bar, a log of every trim, Help and About.
@@ -53,7 +54,7 @@ Double-click **Build.cmd** in the repo folder. It reads `build.json`, checks eve
 
 ### Tests
 
-`tools\Test-Engine.ps1` makes small made-up MKVs with ffmpeg in `%TEMP%` (several audio and subtitle languages) and checks reading, Quick keep, size maths past 4 GB, trimming, the Recycle Bin, Save as a new file, a drive with no Recycle Bin, Cancel and a missing mkvmerge. `tools\Run-StartTest.ps1` runs the app itself on made-up files in the light and dark looks. Neither touches real films.
+`tools\Test-Engine.ps1` makes small made-up MKVs with ffmpeg in `%TEMP%` (several audio and subtitle languages) and checks reading, Quick keep, size maths past 4 GB, trimming, the Recycle Bin, Save as a new file, a drive with no Recycle Bin, Cancel, a missing mkvmerge and the remembered Remove from list. `tools\Run-StartTest.ps1` runs the app itself on made-up files in the light and dark looks. Neither touches real films.
 
 ## 🚀 Usage
 
@@ -69,7 +70,7 @@ Press F1 in the app for the full Help.
 
 **Where settings live:** everything MKV Track Trimmer stores (settings and the log) is in `%APPDATA%\MKV Track Trimmer\`. It stays on your PC and is never inside the repo or the `Builds\` folder. It starts with no folder chosen.
 
-**Settings** has: where mkvmerge is (found by itself, or pick it, or Install), the languages *English only* keeps, look in the folders inside the folder, *Save as a new file instead*, the look (Light, Dark or the same as Windows), and the log. Settings stays open after Save.
+**Settings** has: where mkvmerge is (found by itself, or pick it, or Install), the languages *English only* keeps, look in the folders inside the folder, *Save as a new file instead*, the files removed from the list (*Put back* or *Put all back*), the look (Light, Dark or the same as Windows), and the log. Settings stays open after Save.
 
 Files on a network drive or USB stick have no Recycle Bin, so there the original is always kept and the trimmed copy is saved as "name (trimmed).mkv".
 

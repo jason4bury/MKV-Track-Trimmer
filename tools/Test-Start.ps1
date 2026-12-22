@@ -46,6 +46,7 @@ $script:Window.Add_ContentRendered({
         Test-Check 'Title bar shows the version' ($script:Window.Title -eq "$script:AppName v$script:AppVersion") $script:Window.Title
         Test-Check 'Window icon has every size' ($script:Window.Icon -and $script:Window.Icon.Decoder.Frames.Count -ge 8) "$($script:Window.Icon.Decoder.Frames.Count) frames"
         Test-Check 'mkvmerge found, no Install note' ($script:Exe -and $script:UI.PanelMissing.Visibility -ne 'Visible') "$script:Exe"
+        $script:TestWant = 5   # files the list should have before the next step (it waits while the folder is read)
         $t = New-Object Windows.Threading.DispatcherTimer
         $t.Interval = [TimeSpan]::FromMilliseconds(300)
         $t.Add_Tick({
@@ -53,7 +54,7 @@ $script:Window.Add_ContentRendered({
                 try {
                     $ui = $script:UI
                     switch ($script:TestStep) {
-                        { $_ -ge 2 -and $_ -lt 200 -and ($script:Readers.Count -or @($script:Files).Count -lt 5) } { $script:TestStep = 2; return }
+                        { $_ -ge 2 -and $_ -lt 200 -and ($script:Readers.Count -or @($script:Files).Count -lt $script:TestWant) } { $script:TestStep--; return }   # wait, then this step again
                         3 {
                             Test-Check 'Five MKV files listed (one in a folder inside)' (@($script:Files).Count -eq 5) "$(@($script:Files).Count)"
                             $one = Find-TestFile 'Film One*'
@@ -106,11 +107,29 @@ $script:Window.Add_ContentRendered({
                             Test-Check 'Search: one file shown' (@(Get-ShownFile).Count -eq 1 -and $ui.BtnClearSearch.IsEnabled) "$(@(Get-ShownFile).Count)"
                             $ui.BtnClearSearch.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent)))
                             Test-Check 'Clear: all five back' (@(Get-ShownFile).Count -eq 5 -and -not $ui.TxtSearch.Text) ''
-                            $ui.LstFiles.SelectedItem = Find-TestFile 'Film One*'
+                            # Remove from list: two files chosen together; the files themselves must stay on disk.
+                            $same = Find-TestFile 'Already Trimmed*'; $bad = Find-TestFile 'Broken*'
+                            $script:TestRemoved = @($same.Path, $bad.Path)
+                            $ui.LstFiles.SelectedItems.Clear(); [void]$ui.LstFiles.SelectedItems.Add($same); [void]$ui.LstFiles.SelectedItems.Add($bad)
+                            Test-Check 'Remove button on for chosen files' ($ui.BtnRemoveFile.IsEnabled) ''
+                            $ui.BtnRemoveFile.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent)))
+                            $saved = Get-Content -LiteralPath (Join-Path $script:DataDir 'settings.json') -Raw | ConvertFrom-Json
+                            Test-Check 'Remove from list: 3 files left, both remembered in settings' (@($script:Files).Count -eq 3 -and @($saved.Removed).Count -eq 2) "$(@($script:Files).Count) files, $(@($saved.Removed).Count) remembered"
+                            Test-Check 'Removed files are still on disk' ((Test-Path -LiteralPath $same.Path) -and (Test-Path -LiteralPath $bad.Path)) ''
+                            $script:TestWant = 3
+                            Open-MkvFolder $script:Settings.Folder   # read the folder again: they must stay off the list
                         }
                         7 { Show-TestDialog { Show-Settings } 'shot-settings.png' }
-                        12 { Show-TestDialog { Show-Help } 'shot-help.png' }
-                        17 { Show-TestDialog { Show-About -Owner $script:Window } 'shot-about.png' }
+                        12 {
+                            Test-Check 'Folder read again: removed files stay off the list' (@($script:Files).Count -eq 3 -and -not (Find-TestFile 'Already Trimmed*') -and -not (Find-TestFile 'Broken*')) "$(@($script:Files).Count) files"
+                            $script:TestWant = 4
+                            Restore-ListedFile ([string[]]@($script:TestRemoved[1]))   # Settings, Put back (Broken.mkv)
+                            Show-TestDialog { Show-Help } 'shot-help.png'
+                        }
+                        17 {
+                            Test-Check 'Put back: Broken listed again, one still removed' (@($script:Files).Count -eq 4 -and (Find-TestFile 'Broken*') -and @($script:Settings.Removed).Count -eq 1) "$(@($script:Files).Count) files, $(@($script:Settings.Removed).Count) removed"
+                            Show-TestDialog { Show-About -Owner $script:Window } 'shot-about.png'
+                        }
                         22 {
                             $script:TestTrimmed = @()
                             $script:TestOnTrimmed = { param($r) $script:TestTrimmed += $r }

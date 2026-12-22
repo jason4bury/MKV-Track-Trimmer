@@ -167,6 +167,17 @@ while (-not $job.Runner.Finished) { Start-Sleep -Milliseconds 30; if ($job.Runne
 $res = Complete-TrimFile $job
 Test-Check 'Big One trimmed, progress reached 100%' ($res.Ok -and $seen -ge 100) "$($res.Text) / $seen%"
 
+# --- Remove from list: remembered by path, put back --------------------------
+$script:Settings.Removed = @()
+Add-RemovedFile ([string[]]@('X:\Films\One.mkv', 'X:\Films\Two.mkv', 'x:\films\one.MKV'))
+Test-Check 'Removed files remembered once each (any case)' (@($script:Settings.Removed).Count -eq 2 -and (Test-RemovedFile 'x:\FILMS\two.mkv') -and -not (Test-RemovedFile 'X:\Films\Three.mkv')) "$(@($script:Settings.Removed).Count)"
+$again = Get-AppSetting
+Test-Check 'Removed list kept in settings.json' (@($again.Removed).Count -eq 2) "$(@($again.Removed).Count)"
+Restore-RemovedFile ([string[]]@('x:\films\ONE.mkv'))
+Test-Check 'Put back takes it off the removed list' (@($script:Settings.Removed).Count -eq 1 -and -not (Test-RemovedFile 'X:\Films\One.mkv') -and @((Get-AppSetting).Removed).Count -eq 1) "$(@($script:Settings.Removed) -join ', ')"
+Restore-RemovedFile ([string[]]@($script:Settings.Removed))
+Test-Check 'Put all back empties it' (@($script:Settings.Removed).Count -eq 0) ''
+
 # --- The log ------------------------------------------------------------------
 $log = Get-Content -LiteralPath $script:LogPath -Raw
 Test-Check 'Log says what was trimmed' ($log -match 'Trimmed .*Film One' -and $log -match 'Cancelled') ''
