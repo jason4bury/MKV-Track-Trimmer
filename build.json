@@ -1,0 +1,21 @@
+{
+  "AppName": "MKV Track Trimmer",
+  "EntryScript": "src\\MKV-Track-Trimmer.ps1",
+  "Icon": "assets\\MKV-Track-Trimmer.ico",
+  "Side": "Home",
+  "Description": "PowerShell/WPF tool for removing unwanted audio and subtitle tracks from MKV files without re-encoding",
+  "RequireAdmin": false,
+  "Release": {
+    "Files": {
+      "MKV-Track-Trimmer.ps1": "src\\MKV-Track-Trimmer.ps1",
+      "New-MKVTrackTrimmerShortcut.ps1": "src\\New-MKVTrackTrimmerShortcut.ps1",
+      "MKV Track Trimmer.cmd": "release\\MKV Track Trimmer.cmd",
+      "assets\\MKV-Track-Trimmer.ico": "assets\\MKV-Track-Trimmer.ico",
+      "assets\\MKV-Track-Trimmer.png": "assets\\MKV-Track-Trimmer.png",
+      "README.md": "README.md",
+      "CHANGELOG.md": "CHANGELOG.md",
+      "LICENSE": "LICENSE"
+    },
+    "Shortcut": "New-MKVTrackTrimmerShortcut.ps1"
+  }
+}

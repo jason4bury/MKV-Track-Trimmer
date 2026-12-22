@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with versions numbered
+`<major>.<minor>` and a two-digit minor (v1.00, v1.01 ... v1.10) to match the release folder names.
+
+## [Unreleased]
+
+## [1.00] - 2026-12-22
+First release.
+
+### Added
+- MKV files of a folder (and the folders inside it) or picked one by one, with track counts and the space trimming saves; search with Clear; Tick all and Untick all.
+- Each file's tracks: type, language, codec and channels, name, size, and Default, Forced, Commentary and Original tags; "remove" on unticked tracks.
+- Quick keep chips for every file: English only (or the languages chosen in Settings), + Original language, Drop commentary. Hand picks per file, with Use quick keep to undo them.
+- Video always kept; at least one audio track always kept (with a warning); choose the default audio and subtitle track.
+- "Keep X of Y tracks. New size ... (was ...)" for the chosen file; sizes as 64-bit numbers, so files over 2 GB and 4 GB add up right.
+- Trim this file and Trim all ticked with mkvmerge (no re-encoding), a progress bar and Cancel; files with nothing to remove are skipped; free-space check.
+- The new file is checked (read back by mkvmerge, right tracks, same length) before the original goes to the Recycle Bin, never deleted for good; Save as a new file instead (" (trimmed)"); originals kept where there's no Recycle Bin.
+- Finds MKVToolNix by itself, with an Install button (winget) when it's missing.
+- Settings (stays open after Save), Help, About, log, Light / Dark / same as Windows, moss look and icon.
