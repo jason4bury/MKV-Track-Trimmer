@@ -1840,7 +1840,8 @@ function Show-FileTracks {
     if ($f.Seconds) { $line += Format-Duration $f.Seconds }
     $line += $f.Folder
     $ui.TxtFileLine.Text = $line -join "   $script:Dot   "
-    if ($ui.LstTracks.ItemsSource -ne $f.Tracks) { $ui.LstTracks.ItemsSource = $f.Tracks }
+    # ReferenceEquals, not -ne: -ne on a list compares each item, so an empty old list never looked different.
+    if (-not [object]::ReferenceEquals($ui.LstTracks.ItemsSource, $f.Tracks)) { $ui.LstTracks.ItemsSource = $f.Tracks }
     if ($f.Error) { $ui.TxtPlan.Text = "This file can't be trimmed: $($f.Error)"; $ui.TxtPlan.Foreground = Get-Brush 'Bad'; $ui.BtnQuickKeep.Visibility = 'Collapsed' }
     elseif (-not $f.Ready) { $ui.TxtPlan.Text = 'Reading the tracks...'; $ui.TxtPlan.Foreground = Get-Brush 'Soft'; $ui.BtnQuickKeep.Visibility = 'Collapsed' }
     else {
@@ -1899,6 +1900,7 @@ function Watch-Reader {
     if (-not $script:Readers.Count) { return }
     $changed = $false
     foreach ($r in @($script:Readers)) {
+        $finished = $r.Finished   # read first: a reader that finishes while its results are taken keeps them for the next tick
         foreach ($p in $r.TakeFound()) {
             $k = $p.ToLower()
             if ($script:PathIndex.ContainsKey($k) -or (Test-RemovedFile $p)) { continue }
@@ -1915,7 +1917,7 @@ function Watch-Reader {
             Set-FileResult $item $json $err
             $changed = $true
         }
-        if ($r.Finished -and -not $r.TakeFound().Count) {
+        if ($finished) {
             [void]$script:Readers.Remove($r)
             if (-not $script:Readers.Count) {
                 $n = @($script:Files).Count

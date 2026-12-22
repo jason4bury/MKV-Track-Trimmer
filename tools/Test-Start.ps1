@@ -123,11 +123,20 @@ $script:Window.Add_ContentRendered({
                         12 {
                             Test-Check 'Folder read again: removed files stay off the list' (@($script:Files).Count -eq 3 -and -not (Find-TestFile 'Already Trimmed*') -and -not (Find-TestFile 'Broken*')) "$(@($script:Files).Count) files"
                             $script:TestWant = 4
-                            Restore-ListedFile ([string[]]@($script:TestRemoved[1]))   # Settings, Put back (Broken.mkv)
+                            Restore-ListedFile ([string[]]@($script:TestRemoved[0]))   # Settings, Put back (Already Trimmed.mkv)
                             Show-TestDialog { Show-Help } 'shot-help.png'
                         }
                         17 {
-                            Test-Check 'Put back: Broken listed again, one still removed' (@($script:Files).Count -eq 4 -and (Find-TestFile 'Broken*') -and @($script:Settings.Removed).Count -eq 1) "$(@($script:Files).Count) files, $(@($script:Settings.Removed).Count) removed"
+                            Test-Check 'Put back: Already Trimmed listed again, one still removed' (@($script:Files).Count -eq 4 -and (Find-TestFile 'Already Trimmed*') -and @($script:Settings.Removed).Count -eq 1) "$(@($script:Files).Count) files, $(@($script:Settings.Removed).Count) removed"
+                            # A file chosen while its tracks are still being read (as after Add files...): the rows must show once read.
+                            $same = Find-TestFile 'Already Trimmed*'
+                            $same.Ready = $false; $same.Tracks = New-Object 'System.Collections.Generic.List[MkvTrim.Track]'
+                            $ui.LstFiles.SelectedItems.Clear(); $ui.LstFiles.SelectedItem = $same; Show-FileTracks
+                            Set-FileResult $same ([MkvTrim.Mkv]::Identify([string]$script:Exe, $same.Path, 60000)) ''
+                            Show-FileTracks; $ui.LstTracks.UpdateLayout()
+                            $row = $ui.LstTracks.ItemContainerGenerator.ContainerFromIndex(0)
+                            Test-Check 'Tracks show once a chosen file has been read' ($ui.LstTracks.Items.Count -eq 3 -and $row -and $row.ActualHeight -gt 0) "$($ui.LstTracks.Items.Count) rows"
+                            $ui.LstFiles.SelectedItem = Find-TestFile 'Film One*'
                             Show-TestDialog { Show-About -Owner $script:Window } 'shot-about.png'
                         }
                         22 {
