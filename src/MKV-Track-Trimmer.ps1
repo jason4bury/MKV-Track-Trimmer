@@ -29,7 +29,7 @@ $ErrorActionPreference = 'Stop'
 
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 $script:AppName     = 'MKV Track Trimmer'
-$script:AppVersion  = '1.00'
+$script:AppVersion  = '1.01'
 $script:Description = 'PowerShell/WPF tool for removing unwanted audio and subtitle tracks from MKV files without re-encoding'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/MKV-Track-Trimmer'
@@ -1327,6 +1327,7 @@ Remove from list (above the files), the Delete key or right-click, Remove from l
 
 SETTINGS
 mkvmerge (found, or pick it, or Install), the languages English only keeps, look in folders inside the folder, Save as a new file instead, the files removed from the list (Put back, Put all back), the look (Light, Dark or the same as Windows, used from the next start) and the log. Settings stays open after Save; Close shuts it.
+Install MKVToolNix with winget does the same as the Install MKVToolNix button at the top. Look again looks for mkvmerge once more (for example after winget has finished) and says what it found. Open log opens the log in Notepad.
 
 WHERE THINGS ARE KEPT
 Settings and the log (every trim, with what was kept and removed) are in %APPDATA%\MKV Track Trimmer. About shows the full path. Nothing is sent anywhere.
