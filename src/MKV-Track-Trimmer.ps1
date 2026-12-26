@@ -29,7 +29,7 @@ $ErrorActionPreference = 'Stop'
 
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 $script:AppName     = 'MKV Track Trimmer'
-$script:AppVersion  = '1.01'
+$script:AppVersion  = '1.02'
 $script:Description = 'PowerShell/WPF tool for removing unwanted audio and subtitle tracks from MKV files without re-encoding'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/MKV-Track-Trimmer'
@@ -310,15 +310,15 @@ namespace MkvTrim {
             try {
                 using (Process p = Process.Start(StartInfo(exe, opt))) {
                     string output = null;
-                    Thread t = new Thread(delegate () { try { output = p.StandardOutput.ReadToEnd(); } catch (Exception) { } });
+                    Thread t = new Thread(delegate () { try { output = p.StandardOutput.ReadToEnd(); } catch (Exception) { /* deliberate: mkvmerge closed its output; an empty answer is reported by the caller */ } });
                     t.IsBackground = true; t.Start();
-                    Thread e = new Thread(delegate () { try { p.StandardError.ReadToEnd(); } catch (Exception) { } });
+                    Thread e = new Thread(delegate () { try { p.StandardError.ReadToEnd(); } catch (Exception) { /* deliberate: only drains mkvmerge error output so it cannot stall */ } });
                     e.IsBackground = true; e.Start();
-                    if (!p.WaitForExit(timeoutMs)) { try { p.Kill(); } catch (Exception) { } throw new TimeoutException("mkvmerge took too long to read the file"); }
+                    if (!p.WaitForExit(timeoutMs)) { try { p.Kill(); } catch (Exception) { /* best effort: mkvmerge may have ended by itself */ } throw new TimeoutException("mkvmerge took too long to read the file"); }
                     t.Join(10000);
                     return output ?? "";
                 }
-            } finally { try { File.Delete(opt); } catch (Exception) { } }
+            } finally { try { File.Delete(opt); } catch (Exception) { /* best effort: the options file may already be gone */ } }
         }
 
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -368,7 +368,7 @@ namespace MkvTrim {
                 string[] here = Directory.GetFiles(dir, "*.mkv");
                 Array.Sort(here, StringComparer.OrdinalIgnoreCase);
                 foreach (string f in here) { if (f.EndsWith(".mkv", StringComparison.OrdinalIgnoreCase) && !IsPartial(f)) { files.Add(f); } }
-            } catch (Exception) { }
+            } catch (Exception) { /* deliberate: a folder we may not open is skipped */ }
             if (!recurse) { return; }
             try {
                 string[] dirs = Directory.GetDirectories(dir);
@@ -377,7 +377,7 @@ namespace MkvTrim {
                     try { if ((File.GetAttributes(d) & (FileAttributes.System | FileAttributes.ReparsePoint)) != 0) { continue; } } catch (Exception) { continue; }
                     Walk(d, files);
                 }
-            } catch (Exception) { }
+            } catch (Exception) { /* deliberate: a folder we may not open is skipped */ }
         }
 
         private void Run() {
@@ -416,7 +416,7 @@ namespace MkvTrim {
             opt = Mkv.WriteOptions(args);
             p = Process.Start(Mkv.StartInfo(exe, opt));
             Thread e = new Thread(delegate () {
-                try { string s = p.StandardError.ReadToEnd(); if (s.Trim().Length > 0) { lock (gate) { lines.Add(s.Trim()); } LastError = s.Trim(); } } catch (Exception) { }
+                try { string s = p.StandardError.ReadToEnd(); if (s.Trim().Length > 0) { lock (gate) { lines.Add(s.Trim()); } LastError = s.Trim(); } } catch (Exception) { /* deliberate: the error output closed; ExitCode still tells how it went */ }
             });
             e.IsBackground = true; e.Start();
             Thread t = new Thread(ReadOut); t.IsBackground = true; t.Start();
@@ -438,10 +438,10 @@ namespace MkvTrim {
                 p.WaitForExit();
                 ExitCode = p.ExitCode;
             } catch (Exception ex) { LastError = ex.Message; }
-            finally { try { File.Delete(opt); } catch (Exception) { } Finished = true; }
+            finally { try { File.Delete(opt); } catch (Exception) { /* best effort: the options file may already be gone */ } Finished = true; }
         }
 
-        public void Cancel() { Cancelled = true; try { if (p != null && !p.HasExited) { p.Kill(); } } catch (Exception) { } }
+        public void Cancel() { Cancelled = true; try { if (p != null && !p.HasExited) { p.Kill(); } } catch (Exception) { /* best effort: mkvmerge may have ended by itself */ } }
 
         public bool Wait(int ms) {
             DateTime end = DateTime.Now.AddMilliseconds(ms);
@@ -607,7 +607,7 @@ function Find-Mkvmerge {
 }
 
 function Get-MkvmergeVersion([string]$Exe) {
-    try { return ((& $Exe --version 2>$null) | Select-Object -First 1) -replace '^mkvmerge\s+', '' } catch { return '' }
+    try { return ((& $Exe --version 2>$null) | Select-Object -First 1) -replace '^mkvmerge\s+', '' } catch { Write-AppLog "Couldn't read the mkvmerge version: $($_.Exception.Message)"; return '' }
 }
 
 function Get-TrackGuessKbps($Track, [string]$CodecName, $Props) {
@@ -797,14 +797,14 @@ function Test-RecycleBin([string]$Path) {
     <# Only files on fixed drives of this PC can go to the Recycle Bin (network and USB-stick files would be deleted for good). #>
     if ($env:MTT_TEST_NO_RECYCLE) { return $false }
     if ($Path.StartsWith('\\')) { return $false }
-    try { return ([IO.DriveInfo]::new([IO.Path]::GetPathRoot($Path)).DriveType -eq 'Fixed') } catch { return $false }
+    try { return ([IO.DriveInfo]::new([IO.Path]::GetPathRoot($Path)).DriveType -eq 'Fixed') } catch { Write-AppLog "Couldn't tell what kind of drive $Path is on, so no Recycle Bin: $($_.Exception.Message)"; return $false }
 }
 
 function Send-ToRecycleBin([string]$Path) {
     <# 'ok', or why not. Never deletes for good. #>
     if (-not (Test-RecycleBin $Path)) { return 'no Recycle Bin on that drive' }
     $h = [IntPtr]::Zero
-    try { if ($script:Window) { $h = (New-Object Windows.Interop.WindowInteropHelper $script:Window).Handle } } catch { $h = [IntPtr]::Zero }
+    try { if ($script:Window) { $h = (New-Object Windows.Interop.WindowInteropHelper $script:Window).Handle } } catch { $h = [IntPtr]::Zero }  # deliberate: no window yet, so the Recycle Bin question has no owner window
     return [MkvTrim.Mkv]::Recycle($Path, $h)
 }
 
@@ -942,7 +942,7 @@ function Test-DarkLook {
         'Light' { return $false }
         default {
             try { return ([int](Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name AppsUseLightTheme -ErrorAction Stop).AppsUseLightTheme -eq 0) }
-            catch { return $false }
+            catch { return $false }  # deliberate: the Windows light/dark setting cannot be read, so the light look
         }
     }
 }
@@ -1865,7 +1865,7 @@ function Show-FileTracks {
 function New-MkvFileItem([string]$Path) {
     $f = New-Object MkvTrim.MkvFile
     $f.Path = $Path; $f.Name = [IO.Path]::GetFileName($Path); $f.Folder = [IO.Path]::GetDirectoryName($Path)
-    try { $f.Size = [double](New-Object IO.FileInfo $Path).Length } catch { $f.Size = 0 }
+    try { $f.Size = [double](New-Object IO.FileInfo $Path).Length } catch { $f.Size = 0 }  # deliberate: a file that cannot be read shows 0 bytes; reading its tracks reports the real problem
     return $f
 }
 
