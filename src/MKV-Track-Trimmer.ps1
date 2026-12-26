@@ -29,7 +29,7 @@ $ErrorActionPreference = 'Stop'
 
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 $script:AppName     = 'MKV Track Trimmer'
-$script:AppVersion  = '1.02'
+$script:AppVersion  = '1.03'
 $script:Description = 'PowerShell/WPF tool for removing unwanted audio and subtitle tracks from MKV files without re-encoding'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/MKV-Track-Trimmer'
@@ -124,10 +124,10 @@ namespace HomeTools {
         public string SelectedPath = "";
         public string InitialDirectory = "";
         public string OkButtonLabel = "";
-        public bool ShowNewFolderButton = true;
+        public bool ShowNewFolderButton = true;      // kept for FolderBrowserDialog code; the new box always has New folder
         public bool UseDescriptionForTitle = true;
-        public bool AutoUpgradeEnabled = true;
-        public object RootFolder;
+        public bool AutoUpgradeEnabled = true;      // kept for FolderBrowserDialog code; always the new box
+        public object RootFolder;                    // kept for FolderBrowserDialog code; not used
         public object Tag;
 
         public object ShowDialog() { return ShowDialog(null); }
@@ -137,7 +137,7 @@ namespace HomeTools {
             try {
                 uint options;
                 dlg.GetOptions(out options);
-                dlg.SetOptions(options | 0x20 | 0x40 | 0x800);
+                dlg.SetOptions(options | 0x20 | 0x40 | 0x800);   // pick folders, file system only, must exist
                 if (!string.IsNullOrEmpty(Description)) { dlg.SetTitle(Description.Replace("\r", " ").Replace("\n", " ")); }
                 if (!string.IsNullOrEmpty(OkButtonLabel)) { dlg.SetOkButtonLabel(OkButtonLabel); }
                 string start = NearestFolder(string.IsNullOrEmpty(SelectedPath) ? InitialDirectory : SelectedPath);
@@ -149,7 +149,7 @@ namespace HomeTools {
                 IShellItem result;
                 dlg.GetResult(out result);
                 string path;
-                result.GetDisplayName(0x80058000, out path);
+                result.GetDisplayName(0x80058000, out path);   // SIGDN_FILESYSPATH
                 SelectedPath = path;
                 return Result("OK");
             } finally { Marshal.ReleaseComObject(dlg); }
@@ -175,7 +175,7 @@ namespace HomeTools {
                 if (owner != null) {
                     PropertyInfo h = owner.GetType().GetProperty("Handle");
                     if (h != null && h.PropertyType == typeof(IntPtr)) { return (IntPtr)h.GetValue(owner, null); }
-                    Type helper = FindType("System.Windows.Interop.WindowInteropHelper");
+                    Type helper = FindType("System.Windows.Interop.WindowInteropHelper");   // WPF window
                     if (helper != null) {
                         object w = Activator.CreateInstance(helper, new object[] { owner });
                         return (IntPtr)helper.GetProperty("Handle").GetValue(w, null);

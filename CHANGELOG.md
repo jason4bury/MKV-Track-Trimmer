@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.03] - 2026-12-26
+
+### Changed
+- The app's copy of the shared folder picker now matches the shared original word for word (a few notes in the code had been left out). Nothing works differently.
+
 ## [1.02] - 2026-12-26
 
 ### Changed
