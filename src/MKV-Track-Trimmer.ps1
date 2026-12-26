@@ -29,7 +29,7 @@ $ErrorActionPreference = 'Stop'
 
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 $script:AppName     = 'MKV Track Trimmer'
-$script:AppVersion  = '1.03'
+$script:AppVersion  = '1.04'
 $script:Description = 'PowerShell/WPF tool for removing unwanted audio and subtitle tracks from MKV files without re-encoding'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/MKV-Track-Trimmer'
@@ -955,11 +955,11 @@ function Get-Mix([string]$A, [string]$B, [double]$Part) {
     return '#{0:X2}{1:X2}{2:X2}' -f (& $m $ca.R $cb.R), (& $m $ca.G $cb.G), (& $m $ca.B $cb.B)
 }
 $script:Palette = if ($script:Dark) {
-    @{ Page = '#121610'; Card = '#1A2017'; Line = '#2F3A2A'; Ink = '#F1F4EC'; Soft = '#C3CBB8'; AccentInk = '#FFFFFF'
+    @{ Page = '#121610'; Card = '#1A2017'; Line = '#2F3A2A'; ScrollThumb = '#2F3A2A'; Ink = '#F1F4EC'; Soft = '#C3CBB8'; AccentInk = '#FFFFFF'
        Field = '#0E120C'; Good = '#7FCB7F'; Warn = '#E8B04A'; Bad = '#F07A72'; Accent = '#A9CB62'
        Select = (Get-Mix $script:AccentColour '#121610' 0.48); Hover = (Get-Mix $script:AccentColour '#121610' 0.18); Band = (Get-Mix $script:AccentColour '#121610' 0.07) }
 } else {
-    @{ Page = '#F2F5EC'; Card = '#FFFFFF'; Line = '#D6DFC8'; Ink = '#161B10'; Soft = '#4F5648'; AccentInk = '#FFFFFF'
+    @{ Page = '#F2F5EC'; Card = '#FFFFFF'; Line = '#D6DFC8'; ScrollThumb = '#858D7B'; Ink = '#161B10'; Soft = '#4F5648'; AccentInk = '#FFFFFF'
        Field = '#FFFFFF'; Good = '#2F7A2F'; Warn = '#9A5B00'; Bad = '#B3261E'; Accent = $script:FillColour
        Select = (Get-Mix $script:AccentColour '#FFFFFF' 0.30); Hover = (Get-Mix $script:AccentColour '#FFFFFF' 0.10); Band = (Get-Mix $script:AccentColour '#FFFFFF' 0.04) }
 }
@@ -1033,7 +1033,7 @@ $script:Styles = @'
     </Style>
     <Style x:Key="BuThumb" TargetType="Thumb">
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb">
-        <Border x:Name="T" CornerRadius="4" Background="{Line}"/>
+        <Border x:Name="T" CornerRadius="4" Background="{ScrollThumb}"/>
         <ControlTemplate.Triggers>
           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="T" Property="Background" Value="{Soft}"/></Trigger>
           <Trigger Property="IsDragging" Value="True"><Setter TargetName="T" Property="Background" Value="{Accent}"/></Trigger>
