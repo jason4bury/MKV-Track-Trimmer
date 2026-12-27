@@ -29,7 +29,7 @@ $ErrorActionPreference = 'Stop'
 
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 $script:AppName     = 'MKV Track Trimmer'
-$script:AppVersion  = '1.04'
+$script:AppVersion  = '1.05'
 $script:Description = 'PowerShell/WPF tool for removing unwanted audio and subtitle tracks from MKV files without re-encoding'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/MKV-Track-Trimmer'
@@ -1288,83 +1288,147 @@ function Show-About {
 #  Help
 # ---------------------------------------------------------------------------
 $script:HelpText = @'
-WHAT IT DOES
-MKV Track Trimmer takes unwanted audio and subtitle tracks out of MKV films and episodes: the dubbed languages you never listen to, director's commentaries, subtitles in languages you don't read. The tracks you keep are copied exactly as they are (no re-encoding, no loss of quality), so it's quick and the picture and sound are untouched. Trimmed files are smaller and your TV or media server picks the right language by itself.
-
-WHAT YOU NEED
-mkvmerge, part of the free MKVToolNix (mkvtoolnix.download). MKV Track Trimmer finds it by itself in the usual places. If it isn't installed, a note at the top has an Install button: it opens winget (Windows' own installer) in its own window to install MKVToolNix (package MoritzBunkus.MKVToolNix). Settings shows what was found and lets you point at mkvmerge.exe yourself.
-
-GETTING STARTED
+=== Getting started
+## What it does
+MKV Track Trimmer takes unwanted audio and subtitle tracks out of MKV films and episodes: the dubbed languages you never listen to, director's commentaries, subtitles in languages you don't read.
+The tracks you keep are copied exactly as they are (no re-encoding, no loss of quality), so it's quick and the picture and sound are untouched. Trimmed files are smaller and your TV or media server picks the right language by itself.
+## What you need
+mkvmerge, part of the free MKVToolNix (mkvtoolnix.download). MKV Track Trimmer finds it by itself in the usual places.
+- If it isn't installed, a note at the top has an Install button: it opens winget (Windows' own installer) in its own window to install MKVToolNix (package MoritzBunkus.MKVToolNix).
+- Settings shows what was found and lets you point at mkvmerge.exe yourself.
+## First time
 1. Click Folder... and pick a folder of MKV files (Windows' own folder picker). The folders inside it are read too (Settings can turn that off). You can also type or paste a folder into the box and press Enter, or click Add files... to pick single files. Clear empties the box and the list.
 2. Each file's tracks are read (it takes a moment for a big folder; nothing is changed). The list shows how many tracks each file has and how much space trimming would save.
 3. Click a file to see its tracks on the right. Ticked tracks are kept; unticked ones say "remove".
 4. Click Trim this file, or tick files on the left and click Trim all ticked.
 
-QUICK KEEP
+=== Choosing tracks
+## Quick keep
 The chips above the lists pick the tracks to keep in every file, so you don't have to tick them one by one:
-  English only: keeps audio and subtitles in English (or the languages chosen in Settings, and then the chip is named after them). Tracks with no language set are kept, to be safe.
-  + Original language: also keeps the film's own audio language (the track marked "original", or the first audio track), so a Japanese film keeps its Japanese sound as well as English.
-  Drop commentary: takes out commentary tracks (marked as one, or named "commentary", common misspellings such as "comentary" and "commenatary" included).
+- English only: keeps audio and subtitles in English (or the languages chosen in Settings, and then the chip is named after them). Tracks with no language set are kept, to be safe.
+- + Original language: also keeps the film's own audio language (the track marked "original", or the first audio track), so a Japanese film keeps its Japanese sound as well as English.
+- Drop commentary: takes out commentary tracks (marked as one, or named "commentary", common misspellings such as "comentary" and "commenatary" included).
 With every chip off, everything is kept. Changing a chip changes every file except those whose ticks you changed by hand (they say "your picks"; Use quick keep puts them back on the chips).
-
-THE TRACKS
-Video is always kept. At least one audio track is always kept: if the chips would take them all out, the first one stays, and you're told if you try to untick the last one.
-Make default: the audio track (and subtitle track, if you like) that players start with. Click it on the track you want; click Default on a subtitle track again for no default subtitles.
-Forced, Commentary and Original are what the file says about each track. Sizes are what the file says, or "about" when the file doesn't say and the size is worked out from the track's kind.
+## The tracks
+- Video is always kept. At least one audio track is always kept: if the chips would take them all out, the first one stays, and you're told if you try to untick the last one.
+- Make default: the audio track (and subtitle track, if you like) that players start with. Click it on the track you want; click Default on a subtitle track again for no default subtitles.
+- Forced, Commentary and Original are what the file says about each track.
+- Sizes are what the file says, or "about" when the file doesn't say and the size is worked out from the track's kind.
 The line under the tracks says how many are kept and the new size, such as "Keep 3 of 6 tracks. New size about 3.21 GB (was 4.08 GB)."
 
-TRIMMING
-mkvmerge copies the tracks you keep into a work file beside the original (name.mkvtrim-partial.mkv). The bar shows how far it has got; Cancel stops it and removes the unfinished work file, leaving the original as it was.
-Then the work file is checked: mkvmerge must read it, with the right number of tracks, and it must be the same length as the original. Only then does the original go to the Recycle Bin, and the new file takes its name (and keeps its dates, so your media library doesn't see it as new).
-The original is never deleted for good. If it can't go to the Recycle Bin (a network drive or USB stick has none, or Windows says it's too big for it and you say No), the original stays and the trimmed copy is saved as "name (trimmed).mkv".
-Settings has "Save as a new file instead": then the original always stays and the trimmed copy is "name (trimmed).mkv".
-Files with nothing to remove are skipped. It checks there's room on the drive for the new file first.
-Chapters, attachments (such as subtitle fonts) and tags are kept.
+=== Trimming
+## How it trims
+1. mkvmerge copies the tracks you keep into a work file beside the original (name.mkvtrim-partial.mkv). The bar shows how far it has got; Cancel stops it and removes the unfinished work file, leaving the original as it was.
+2. Then the work file is checked: mkvmerge must read it, with the right number of tracks, and it must be the same length as the original.
+3. Only then does the original go to the Recycle Bin, and the new file takes its name (and keeps its dates, so your media library doesn't see it as new).
+## Your originals are safe
+- The original is never deleted for good. If it can't go to the Recycle Bin (a network drive or USB stick has none, or Windows says it's too big for it and you say No), the original stays and the trimmed copy is saved as "name (trimmed).mkv".
+- Settings has "Save as a new file instead": then the original always stays and the trimmed copy is "name (trimmed).mkv".
+- Files with nothing to remove are skipped. It checks there's room on the drive for the new file first.
+- Chapters, attachments (such as subtitle fonts) and tags are kept.
 
-SEARCH, TICKS AND REMOVE
+=== The file list
+## Search and ticks
 Type in the search box to show only files whose name or folder has those words; Clear (or Esc) empties it. Tick all and Untick all work on the files shown.
-Remove from list (above the files), the Delete key or right-click, Remove from list takes the chosen files off the list; hold Ctrl or Shift to choose several. Right-click, Remove all ticked from list does the same for every ticked file. The files themselves are never touched. They stay off the list, even when the folder is read again or the app restarts, until you put them back in Settings (Removed from the list: Put back or Put all back), or pick them with Add files... again. A file being trimmed (or waiting its turn) stays on the list until it's done. Right-click, Open its folder shows the file in File Explorer.
+## Removing from the list
+- Remove from list (above the files), the Delete key or right-click, Remove from list takes the chosen files off the list; hold Ctrl or Shift to choose several.
+- Right-click, Remove all ticked from list does the same for every ticked file.
+- The files themselves are never touched. They stay off the list, even when the folder is read again or the app restarts, until you put them back in Settings (Removed from the list: Put back or Put all back), or pick them with Add files... again.
+- A file being trimmed (or waiting its turn) stays on the list until it's done.
+- Right-click, Open its folder shows the file in File Explorer.
 
-SETTINGS
-mkvmerge (found, or pick it, or Install), the languages English only keeps, look in folders inside the folder, Save as a new file instead, the files removed from the list (Put back, Put all back), the look (Light, Dark or the same as Windows, used from the next start) and the log. Settings stays open after Save; Close shuts it.
-Install MKVToolNix with winget does the same as the Install MKVToolNix button at the top. Look again looks for mkvmerge once more (for example after winget has finished) and says what it found. Open log opens the log in Notepad.
-
-WHERE THINGS ARE KEPT
+=== More
+## Settings
+- mkvmerge (found, or pick it, or Install). Install MKVToolNix with winget does the same as the Install MKVToolNix button at the top. Look again looks for mkvmerge once more (for example after winget has finished) and says what it found.
+- The languages English only keeps, and look in folders inside the folder.
+- Save as a new file instead.
+- The files removed from the list (Put back, Put all back).
+- The look (Light, Dark or the same as Windows, used from the next start).
+- The log: Open log opens the log in Notepad.
+- Settings stays open after Save; Close shuts it.
+## Keyboard
+- F1: this Help.
+- Ctrl+F: the search box. Esc in a box: clear it.
+- Enter in the folder box: open that folder.
+- Delete in the list of files: take the chosen files off the list.
+## Where things are kept
 Settings and the log (every trim, with what was kept and removed) are in %APPDATA%\MKV Track Trimmer. About shows the full path. Nothing is sent anywhere.
-
-KEYBOARD
-F1: this Help. Ctrl+F: the search box. Esc in a box: clear it. Enter in the folder box: open that folder. Delete in the list of files: take the chosen files off the list.
 '@
 
 function Show-Help {
+    <# Help, one page per topic (buttons along the top). -Topic opens a page, such as More. #>
+    param([string]$Topic = 'Getting started', $Owner = $script:Window)
     $x = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Width="900" Height="820" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
-        FontFamily="Segoe UI" FontSize="13.5" Background="{Card}" Foreground="{Ink}">
+        Width="1100" Height="880" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        FontFamily="Segoe UI" FontSize="14.5" Background="{Card}" Foreground="{Ink}">
   <Window.Resources>
 STYLES
   </Window.Resources>
-  <DockPanel Margin="22,18,22,16">
+  <DockPanel Margin="24,18,24,16">
+    <WrapPanel x:Name="HelpTabs" DockPanel.Dock="Top" Margin="0,0,0,14"/>
     <Button x:Name="HelpClose" DockPanel.Dock="Bottom" Content="Close" HorizontalAlignment="Right" MinWidth="80" Margin="0,14,0,0" IsCancel="True" IsDefault="True"/>
-    <ScrollViewer x:Name="HelpScroll" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="HelpHost" Margin="0,0,10,0"/></ScrollViewer>
+    <Border BorderBrush="{Line}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+      <ScrollViewer x:Name="HelpScroll" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="HelpHost" Margin="0,0,14,0" MaxWidth="880" HorizontalAlignment="Left"/></ScrollViewer>
+    </Border>
   </DockPanel>
 </Window>
 '@
-    $w = New-XamlWindow $x $script:Window
+    $w = New-XamlWindow $x $Owner
     $w.Title = "$script:AppName Help"
-    $hostPanel = $w.FindName('HelpHost')
-    $tb = $null
+    $pages = [ordered]@{}
+    $name = ''
     foreach ($line in ($script:HelpText -split "`r?`n")) {
-        $isHead = $line -cmatch '^[A-Z][A-Z0-9 ,:?&'']+$'
-        if ($isHead -or -not $tb) {
-            $tb = New-Object Windows.Controls.TextBlock
-            $tb.TextWrapping = 'Wrap'; $tb.LineHeight = 21; $tb.Margin = '0,0,0,8'
-            [void]$hostPanel.Children.Add($tb)
-        } elseif ($tb.Inlines.Count) { $tb.Inlines.Add((New-Object Windows.Documents.LineBreak)) }
-        $run = New-Object Windows.Documents.Run $line
-        if ($isHead) { $run.FontWeight = 'SemiBold'; $run.Foreground = Get-Brush 'Accent' }
-        $tb.Inlines.Add($run)
+        if ($line -match '^=== (.+)$') { $name = $Matches[1]; $pages[$name] = New-Object System.Collections.Generic.List[string]; continue }
+        if ($name) { $pages[$name].Add($line) }
     }
+    $state = @{ Window = $w; Pages = $pages; Host = $w.FindName('HelpHost'); Scroll = $w.FindName('HelpScroll'); Tabs = $w.FindName('HelpTabs'); Buttons = @{} }
+    $state.Show = {
+        param($st, [string]$Page)
+        $hostPanel = $st.Host
+        $hostPanel.Children.Clear()
+        foreach ($k in $st.Buttons.Keys) {
+            $b = $st.Buttons[$k]
+            if ($k -eq $Page) { $b.Style = $st.Window.FindResource('Accent') } else { $b.ClearValue([Windows.FrameworkElement]::StyleProperty) }
+        }
+        $title = New-Object Windows.Controls.TextBlock
+        $title.Text = $Page; $title.FontSize = 22; $title.FontWeight = 'SemiBold'; $title.Margin = '0,0,0,4'
+        [void]$hostPanel.Children.Add($title)
+        foreach ($line in $st.Pages[$Page]) {
+            if (-not $line.Trim()) { continue }
+            $tb = New-Object Windows.Controls.TextBlock
+            $tb.TextWrapping = 'Wrap'; $tb.LineHeight = 22
+            if ($line -match '^## (.+)$') {
+                $tb.Text = $Matches[1]; $tb.FontWeight = 'SemiBold'; $tb.FontSize = 16; $tb.Foreground = Get-Brush 'Accent'; $tb.Margin = '0,16,0,6'
+                [void]$hostPanel.Children.Add($tb); continue
+            }
+            $mark = ''
+            if ($line -match '^(\d+)\. (.+)$') { $mark = "$($Matches[1])."; $line = $Matches[2] }
+            elseif ($line -match '^- (.+)$') { $mark = [string][char]0x2022; $line = $Matches[1] }
+            if ($mark) {
+                $row = New-Object Windows.Controls.DockPanel
+                $row.Margin = '6,2,0,4'
+                $m = New-Object Windows.Controls.TextBlock
+                $m.Text = $mark; $m.Width = 26; $m.Foreground = Get-Brush 'Accent'; $m.FontWeight = 'SemiBold'; $m.LineHeight = 22
+                [Windows.Controls.DockPanel]::SetDock($m, 'Left')
+                $tb.Text = $line
+                [void]$row.Children.Add($m); [void]$row.Children.Add($tb)
+                [void]$hostPanel.Children.Add($row); continue
+            }
+            $tb.Text = $line; $tb.Margin = '0,0,0,6'
+            [void]$hostPanel.Children.Add($tb)
+        }
+        $st.Scroll.ScrollToTop()
+    }
+    foreach ($p in $pages.Keys) {
+        $b = New-Object Windows.Controls.Button
+        $b.Content = $p; $b.Margin = '0,0,8,8'; $b.MinWidth = 90; $b.Tag = @{ St = $state; Page = $p }
+        $b.Add_Click({ & $this.Tag.St.Show $this.Tag.St $this.Tag.Page })
+        $state.Buttons[$p] = $b
+        [void]$state.Tabs.Children.Add($b)
+    }
+    if (-not $pages.Contains($Topic)) { $Topic = @($pages.Keys)[0] }
+    & $state.Show $state $Topic
     $w.FindName('HelpClose').Add_Click({ [Windows.Window]::GetWindow($this).Close() })
     [void]$w.ShowDialog()
 }
